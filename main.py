@@ -6,6 +6,24 @@ def in_stock(product):
     return "In stock " in stock
 
 
+def get_rating(item):
+    ratings = {
+        "Five": 5,
+        "Four": 4,
+        "Three": 3,
+        "Two": 2,
+        "One": 1,
+    }
+
+    classes = item.get_attribute("class").split()
+
+    for rating, value in ratings.items():
+        if rating in classes:
+            return value
+
+    return 0
+
+
 def run(playwright: Playwright):
     browser = playwright.chromium.launch(headless=False)
     page = browser.new_page()
@@ -23,8 +41,9 @@ def run(playwright: Playwright):
 
             stock_text = product.locator('div.product_main p.instock').inner_text()
             digits = "".join(character for character in stock_text if character.isdigit())
+            rating = get_rating(product.locator('div.product_main p.star-rating'))
 
-            print(title, price, in_stock(product), int(digits) if digits else 0)
+            print(title, price, in_stock(product), int(digits) if digits else 0, rating)
 
         product.close()
 
