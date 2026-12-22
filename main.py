@@ -1,3 +1,5 @@
+from urllib.parse import urljoin
+
 from playwright.sync_api import sync_playwright, Playwright
 
 
@@ -27,25 +29,34 @@ def get_rating(item):
 def run(playwright: Playwright):
     browser = playwright.chromium.launch(headless=False)
     page = browser.new_page()
-    page.goto("https://books.toscrape.com/", wait_until="domcontentloaded")
+    start_url = "https://books.toscrape.com/"
+    page.goto(start_url, wait_until="domcontentloaded")
 
-    for link in page.locator('article[class="product_pod"]').all():
-        product = browser.new_page(base_url="https://books.toscrape.com/")
-        url = link.locator('div[class="image_container"]').locator("a").get_attribute("href")
+    while True:
+        for link in page.locator('article[class="product_pod"]').all():
+            product = browser.new_page()
+            url = link.locator('div[class="image_container"]').locator("a").get_attribute("href")
 
-        if url is not None:
-            product.goto(url)
-            title = product.locator('div.product_main h1').inner_text()
-            price_text = product.locator('div.product_main p.price_color').inner_text()
-            price = float(price_text.replace("£", ""))
+            if url is not None:
+                product.goto(urljoin(page.url, url))
+                title = product.locator('div.product_main h1').inner_text()
+                price_text = product.locator('div.product_main p.price_color').inner_text()
+                price = float(price_text.replace("£", ""))
 
-            stock_text = product.locator('div.product_main p.instock').inner_text()
-            digits = "".join(character for character in stock_text if character.isdigit())
-            rating = get_rating(product.locator('div.product_main p.star-rating'))
+                stock_text = product.locator('div.product_main p.instock').inner_text()
+                digits = "".join(character for character in stock_text if character.isdigit())
+                rating = get_rating(product.locator('div.product_main p.star-rating'))
 
-            print(title, price, in_stock(product), int(digits) if digits else 0, rating)
+                print(title, price, in_stock(product), int(digits) if digits else 0, rating)
 
-        product.close()
+            product.close()
+
+        next_page = page.locator('li.next a')
+        if next_page.count() > 0:
+            next_url = next_page.get_attribute("href")
+            page.goto(urljoin(page.url, next_url))
+        else:
+            break
 
     browser.close()
 
