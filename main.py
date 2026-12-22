@@ -1,6 +1,11 @@
 from playwright.sync_api import sync_playwright, Playwright
 
 
+def in_stock(product):
+    stock = product.locator('div.product_main p.instock').inner_text()
+    return "In stock " in stock
+
+
 def run(playwright: Playwright):
     browser = playwright.chromium.launch(headless=False)
     page = browser.new_page()
@@ -15,7 +20,11 @@ def run(playwright: Playwright):
             title = product.locator('div.product_main h1').inner_text()
             price_text = product.locator('div.product_main p.price_color').inner_text()
             price = float(price_text.replace("£", ""))
-            print(title, price)
+
+            stock_text = product.locator('div.product_main p.instock').inner_text()
+            digits = "".join(character for character in stock_text if character.isdigit())
+
+            print(title, price, in_stock(product), int(digits) if digits else 0)
 
         product.close()
 
